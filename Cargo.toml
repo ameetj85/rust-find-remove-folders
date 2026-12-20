@@ -1,7 +1,11 @@
 [package]
-name = "fast-duplicate-file-finder"
+name = "rust-find-remove-folders"
 version = "0.1.0"
 edition = "2024"
+rust-version = "1.87"
+description = "Finds folders by name and moves them to the Windows Recycle Bin"
+license = "MIT"
+repository = "https://github.com/ameetj85/rust-find-remove-folders"
 
 [dependencies]
 rayon = "1.12.0"

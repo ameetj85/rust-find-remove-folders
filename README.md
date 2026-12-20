@@ -93,3 +93,7 @@ cargo run --release -- . node_modules
 | `src/scan.rs` | Parallel folder search and size totals |
 
 Built with [walkdir](https://crates.io/crates/walkdir), [rayon](https://crates.io/crates/rayon) and [trash](https://crates.io/crates/trash).
+
+## License
+
+[MIT](LICENSE)

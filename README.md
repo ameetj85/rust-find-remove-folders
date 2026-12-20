@@ -16,7 +16,37 @@ cargo install --path .
 
 This puts `findAndRemove.exe` in `%USERPROFILE%\.cargo\bin`, which the Rust installer normally adds to your `PATH`.
 
-To build without installing, run `cargo build --release`. The program is then at `target\release\findAndRemove.exe`.
+To get a standalone program file instead, see [Create and use the release file](#create-and-use-the-release-file).
+
+## Create and use the release file
+
+The release file is a single optimized program, `findAndRemove.exe`, that runs on 64-bit Windows without Rust installed. If a PC reports that `VCRUNTIME140.dll` is missing, install the [Microsoft Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe) on it.
+
+1. From the project folder, build it:
+
+   ```powershell
+   cargo build --release
+   ```
+
+   This creates `target\release\findAndRemove.exe`.
+
+2. Run it from the project folder:
+
+   ```powershell
+   .\target\release\findAndRemove.exe C:\Projects node_modules
+   ```
+
+3. Optionally, copy it somewhere permanent, such as `C:\Tools`:
+
+   ```powershell
+   New-Item -ItemType Directory -Force C:\Tools
+   Copy-Item .\target\release\findAndRemove.exe C:\Tools
+   C:\Tools\findAndRemove.exe . node_modules
+   ```
+
+   To run it as just `findAndRemove` from any folder, add `C:\Tools` to your `PATH`: search for "environment variables" in the Start menu, edit `Path` under your user variables, add the folder, then open a new terminal.
+
+After changing the code, build again and replace any copies you made.
 
 ## Usage
 

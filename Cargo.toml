@@ -1,0 +1,17 @@
+[package]
+name = "fast-duplicate-file-finder"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+rayon = "1.12.0"
+trash = "5.4.2"
+walkdir = "3.1.1"
+
+[[bin]]
+name = "findAndRemove"
+path = "src/main.rs"
+
+[profile.release]
+lto = true
+codegen-units = 1

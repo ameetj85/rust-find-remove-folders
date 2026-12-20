@@ -1,0 +1,95 @@
+# findAndRemove
+
+A Windows command-line tool that finds every folder with a given name below a starting folder and moves each one to the Recycle Bin. It is handy for clearing out `node_modules`, `target`, `bin` or `obj` folders across many projects at once.
+
+- **Fast:** searches on all CPU cores.
+- **Recoverable:** folders go to the Recycle Bin and are never permanently deleted.
+- **Careful:** asks before removing each folder, unless you tell it not to.
+
+## Install
+
+You need Windows and [Rust](https://rustup.rs) 1.87 or newer. From the project folder, run:
+
+```powershell
+cargo install --path .
+```
+
+This puts `findAndRemove.exe` in `%USERPROFILE%\.cargo\bin`, which the Rust installer normally adds to your `PATH`.
+
+To build without installing, run `cargo build --release`. The program is then at `target\release\findAndRemove.exe`.
+
+## Usage
+
+```
+findAndRemove <ROOT> <FOLDER_NAME> [-S]
+```
+
+| Argument | Meaning |
+| --- | --- |
+| `<ROOT>` | Folder to start from. Use `.` for the current directory. It is never removed itself. |
+| `<FOLDER_NAME>` | Exact folder name to look for, ignoring case. Paths and wildcards are not accepted. |
+| `-S`, `-s` | Silent: remove every match without asking. |
+| `-h`, `--help` | Show the help text. |
+
+### Examples
+
+Ask before removing each `node_modules` folder below the current directory:
+
+```powershell
+findAndRemove . node_modules
+```
+
+Remove them all without asking:
+
+```powershell
+findAndRemove C:\Projects node_modules -S
+```
+
+Put paths that contain spaces in quotes, without a trailing backslash:
+
+```powershell
+findAndRemove "C:\My Projects" node_modules
+```
+
+### Prompts
+
+Each match is shown with its file count and size:
+
+```
+[1/3] C:\Projects\shop\node_modules
+  38023 file(s), 286.1 MB
+  Move to Recycle Bin? [y]es / [N]o / [a]ll remaining / [q]uit:
+```
+
+Pressing Enter means no. To preview what would be removed, run without `-S` and answer `q` at the first prompt to see the total, or `n` to step through the matches.
+
+## What it will and won't touch
+
+- If a match contains another folder of the same name, only the outer one is listed, and it is removed with everything inside it.
+- Symbolic links and junctions are never matched or followed, so the search stays inside the starting folder.
+- `$Recycle.Bin` and `System Volume Information` are skipped.
+- If Windows cannot recycle a folder, for example because a file is in use or it is on a network share, the tool reports the failure, leaves the folder in place and continues with the next one.
+
+Disk space is only freed once you empty the Recycle Bin.
+
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Success, including when nothing matched or you skipped folders |
+| `1` | A folder could not be removed, or the starting folder is not valid |
+| `2` | Invalid arguments |
+
+## Development
+
+```powershell
+cargo test
+cargo run --release -- . node_modules
+```
+
+| File | Contents |
+| --- | --- |
+| `src/main.rs` | Arguments, prompts and removal |
+| `src/scan.rs` | Parallel folder search and size totals |
+
+Built with [walkdir](https://crates.io/crates/walkdir), [rayon](https://crates.io/crates/rayon) and [trash](https://crates.io/crates/trash).

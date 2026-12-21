@@ -9,10 +9,11 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 const USAGE: &str = "\
-Find every folder with a given name below a root folder and move it to the Recycle Bin.
+Find every folder with a given name below a root folder and show how much
+space removing them would free. With -D, move them to the Recycle Bin.
 
 USAGE:
-    findAndRemove <ROOT> <FOLDER_NAME> [-S]
+    findAndRemove <ROOT> <FOLDER_NAME> [-D [-S]]
 
 ARGS:
     <ROOT>           Folder to start from (it is never removed itself);
@@ -20,12 +21,15 @@ ARGS:
     <FOLDER_NAME>    Exact folder name to look for, case-insensitive
 
 OPTIONS:
-    -S, -s           Silent: do not ask before removing each folder
+    -D, -d           Delete: move the folders to the Recycle Bin; without it
+                     nothing is removed and the folders are only listed
+    -S, -s           Silent: with -D, do not ask before removing each folder
     -h, --help       Show this help
 
 EXAMPLES:
-    findAndRemove c:\\Users\\Me\\Source\\Repos node_modules -S
     findAndRemove . node_modules
+    findAndRemove . node_modules -D
+    findAndRemove c:\\Users\\Me\\Source\\Repos node_modules -D -S
 
 EXIT CODES:
     0  success    1  some folders could not be removed    2  bad arguments";
@@ -34,15 +38,18 @@ EXIT CODES:
 struct Args {
     root: PathBuf,
     name: String,
+    delete: bool,
     silent: bool,
 }
 
 /// `Ok(None)` means help was requested.
 fn parse_args(args: impl IntoIterator<Item = OsString>) -> Result<Option<Args>, String> {
+    let mut delete = false;
     let mut silent = false;
     let mut positional = Vec::new();
     for arg in args {
         match arg.to_str() {
+            Some("-D" | "-d") => delete = true,
             Some("-S" | "-s") => silent = true,
             Some("-h" | "--help") => return Ok(None),
             Some(a) if a.starts_with('-') => return Err(format!("unknown option '{a}'")),
@@ -80,6 +87,7 @@ fn parse_args(args: impl IntoIterator<Item = OsString>) -> Result<Option<Args>, 
     Ok(Some(Args {
         root: root.into(),
         name,
+        delete,
         silent,
     }))
 }
@@ -181,6 +189,28 @@ fn run(args: Args) -> Result<bool, String> {
         start.elapsed()
     );
 
+    if !args.delete {
+        for report in &reports {
+            print!(
+                "{}\n  {} file(s), {}",
+                report.path.display(),
+                report.files,
+                human(report.bytes)
+            );
+            if report.unreadable > 0 {
+                print!(", plus {} unreadable item(s)", report.unreadable);
+            }
+            println!();
+        }
+        println!(
+            "\nNothing was removed. Deleting these {} folder(s) would free {}.",
+            reports.len(),
+            human(reports.iter().map(|r| r.bytes).sum())
+        );
+        println!("Run again with -D to move them to the Recycle Bin.");
+        return Ok(true);
+    }
+
     let mut ask_each = !args.silent;
     let (mut removed, mut skipped, mut failed, mut freed) = (0, 0, 0, 0);
 
@@ -262,6 +292,15 @@ mod tests {
             assert!(parse(&args).unwrap().unwrap().silent);
         }
         assert!(!parse(&["r", "n"]).unwrap().unwrap().silent);
+    }
+
+    #[test]
+    fn nothing_deleted_without_delete_flag() {
+        assert!(!parse(&["r", "n"]).unwrap().unwrap().delete);
+        assert!(!parse(&["r", "n", "-S"]).unwrap().unwrap().delete);
+        for args in [["-D", "r", "n"], ["r", "-d", "n"], ["r", "n", "-D"]] {
+            assert!(parse(&args).unwrap().unwrap().delete);
+        }
     }
 
     #[test]
